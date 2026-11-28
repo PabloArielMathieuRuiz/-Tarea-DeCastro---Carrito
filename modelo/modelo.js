@@ -17,23 +17,30 @@ export class ErrorValidacion extends Error {
 }
 function exigirTexto(campo, valor, longitudMinima = 2) {
   // TODO 1A: si no es string o tiene pocos caracteres tras trim(), lanzar ErrorValidacion(campo, mensaje).
-  
-
+  if (typeof valor !== "string" || valor.trim().length < longitudMinima) {
+    throw new ErrorValidacion(campo, `El campo "${campo}" debe ser un texto de al menos ${longitudMinima} caracteres.`);
+  }
 }
+
 function exigirNumeroNoNegativo(campo, valor) {
   // TODO 1B: typeof number, Number.isFinite(valor) y valor >= 0.
-    
+  if (typeof valor !== "number" || !Number.isFinite(valor) || valor < 0) {
+    throw new ErrorValidacion(campo,`El campo "${campo}" debe ser un número válido mayor o igual que 0.`);
+  }
 }
-
 
 function exigirEnteroPositivo(campo, valor) {
   // TODO 1C: Number.isInteger(valor) y valor > 0.
-  
-
+  if (!Number.isInteger(valor) || valor <= 0) {
+    throw new ErrorValidacion(campo,`El campo "${campo}" debe ser un número entero mayor que 0.`);
+  }
 }
+
 function exigirEnteroNoNegativo(campo, valor) {
   // TODO 1D: Number.isInteger(valor) y valor >= 0.
-    
+  if (!Number.isInteger(valor) || valor < 0) {
+    throw new ErrorValidacion(campo,`El campo "${campo}" debe ser un número entero mayor o igual que 0.`);
+  }
 }
 
 
@@ -43,36 +50,76 @@ export class Producto {
   #sku; #nombre; #precio; #stock;
   constructor({ sku, nombre, precio, stock = 0 }) {
     // TODO 2A: comprobar PATRON_SKU.test(sku) y guardar #sku.
+    if (typeof sku !== "string" || !PATRON_SKU.test(sku)) {
+      throw new ErrorValidacion("sku", "El SKU debe tener el formato AAA-0000.");
+    }
+    exigirEnteroNoNegativo("stock", stock);
+
+    //primeroo van las validaciones
+
+    this.#sku = sku;
+
+
     // TODO 2B: asignar this.nombre y this.precio para pasar por los setters.
+    this.nombre = nombre;
+    this.precio = precio;
     // TODO 2C: validar stock y guardar #stock.
+    this.#stock = stock;
   }
   get sku() { return this.#sku; }
   get nombre() { return this.#nombre; }
   set nombre(valor) {
     // TODO 2D: validar con exigirTexto y guardar valor.trim().
+    exigirTexto("nombre", valor);
+    this.#nombre = valor.trim();
   }
+
   get precio() { return this.#precio; }
   set precio(valor) {
     // TODO 2E: validar ANTES de guardar.
+    exigirNumeroNoNegativo("precio", valor);
+    this.#precio = valor;
   }
+
   get stock() { return this.#stock; }
   hayStock(cantidad = 1) {
     // TODO 2F: devolver booleano comparando cantidad y #stock.
+    return this.#stock >= cantidad;
   }
+
   reponer(cantidad) {
     // TODO 2G: validar entero positivo y aumentar #stock.
+    exigirEnteroPositivo("cantidad", cantidad);
+    this.#stock += cantidad;
   }
+
   retirar(cantidad) {
     // TODO 2H: validar; si no hay stock, ErrorValidacion('stock', mensaje); si hay, restar.
+    exigirEnteroPositivo("cantidad", cantidad);
+    if (!this.hayStock(cantidad)) {
+      throw new ErrorValidacion("stock", "No hay stock suficiente para retirar esa cantidad.");
+    }
+    this.#stock -= cantidad;
   }
+
   precioConIVA() {
     // TODO 2I: redondear(precio * (1 + CONFIG.iva)).
+    return redondear(this.#precio * (1 + CONFIG.iva));
   }
+
   resumen() {
     // TODO 2J: devolver texto con nombre, sku y formatearMoneda(this.precioConIVA()).
+    return `${this.#nombre} (${this.#sku}) - ${formatearMoneda(this.precioConIVA())}`;
   }
+
   toJSON() {
     // TODO 2K: devolver objeto literal con sku, nombre, precio y stock.
+    return {
+      sku: this.#sku,
+      nombre: this.#nombre,
+      precio: this.#precio,
+      stock: this.#stock,
+    };
   }
 }
 
