@@ -1,0 +1,42 @@
+Paso 2
+
+si intento poner precio −5, 
+¿se conserva el anterior?
+
+	si, ya que en el setter esta validando que entren números no negativos por lo que si se conserva y salta un error
+
+paso 3
+
+¿por qué la hija no puede leer
+directamente #precio? 
+
+	porque los campos declarado con # son estrictamente privados para esa clase ni siquiera las clases hijas lo pueden acceder 
+
+paso 4
+
+¿por qué debo revisar stock al
+confirmar?
+
+	porque al comprar el producto hay que bajar 1 el stock  para que no se vendan mas unidades que las que hay
+
+paso 5
+
+
+Pregunta: ¿qué ocurre si el tercer registro es malo? Los siguientes deben procesarse
+
+	salta el error y se elimina el producto para que no se muestre 2 veces
+
+
+
+¿Por qué Carrito no hereda de Producto?
+
+	porque carrito no es un producto contiene un producto entonces no hereda
+
+¿Por qué se valida antes de modificar?
+
+	para que no pase ningún dato no valido. Se ha de validar todo el rato que se quiera modificar 
+
+¿Por qué try/catch va dentro del bucle?
+
+	porque si el try/catch estuviera fuera del bucle cuando un registro lanzase un error todo el procedimiento se detendría 
+	estando dentro del bucle evitamos ese error
