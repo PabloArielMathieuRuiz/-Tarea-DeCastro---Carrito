@@ -168,36 +168,102 @@ export class Carrito {
   #lineas = [];
   #buscarLinea(sku) {
     // TODO 4A: find sobre #lineas, comparando producto.sku.
+    return this.#lineas.find(function (linea) {
+      return linea.producto.sku === sku;
+    });
   }
   agregar(producto, cantidad = 1) {
     // TODO 4B: validar instanceof Producto y cantidad positiva.
+    if (!(producto instanceof Producto)) {
+      throw new ErrorValidacion("producto", "El elemento debe ser una instancia de Producto.");
+    }
+    exigirEnteroPositivo("cantidad", cantidad);
+
     // TODO 4C: sumar cantidad existente, comprobar stock TOTAL, actualizar o push.
+    const lineaExistente = this.#buscarLinea(producto.sku);
+    const cantidadTotal = (lineaExistente ? lineaExistente.cantidad : 0) + cantidad;
+
+    if (!producto.hayStock(cantidadTotal)) {
+      throw new ErrorValidacion("stock", "No hay stock suficiente para añadir esa cantidad.");
+    }
+
+    if (lineaExistente) {
+      lineaExistente.cantidad = cantidadTotal;
+    } else {
+      this.#lineas.push({ producto, cantidad });
+    }
   }
   quitar(sku) {
-    // TODO 4D: findIndex y splice; si no existe, ErrorValidacion('sku', mensaje).
+  // TODO 4D: findIndex y splice; si no existe, ErrorValidacion('sku', mensaje).
+    const indice = this.#lineas.findIndex(function (linea) {
+      return linea.producto.sku === sku;
+    });
+    if (indice === -1) {
+      throw new ErrorValidacion("sku", `No existe ningún producto con SKU ${sku} en el carrito.`);
+    }
+    this.#lineas.splice(indice, 1);
   }
+
   vaciar() {
     // TODO 4E: dejar #lineas vacío.
+    this.#lineas = [];
+
   }
+
   get lineas() {
     // TODO 4F: copia del array Y de cada registro {producto, cantidad}.
-    return [];
+    return this.#lineas.map(function (linea) {
+      return { producto: linea.producto, cantidad: linea.cantidad };
+    });
   }
   get unidades() {
     // TODO 4G: reduce sumando cantidades.
-    return 0;
+    return this.#lineas.reduce(function (acum, linea) {
+      return acum + linea.cantidad;
+    }, 0);
   }
   get total() {
     // TODO 4H: reduce con producto.precioConIVA() * cantidad y redondear.
-    return 0;
+    const suma = this.#lineas.reduce(function (acum, linea) {
+      return acum + linea.producto.precioConIVA() * linea.cantidad;
+    }, 0);
+    return redondear(suma);
   }
   resumen() {
     // TODO 4I: si vacío '(carrito vacío)'; si no, líneas y TOTAL.
-    return '(carrito vacío)';
+    if (this.#lineas.length === 0) {
+      return "(carrito vacío)";
+    }
+    const detalleLineas = this.#lineas.map(function (linea) {
+      return `${linea.producto.nombre} x${linea.cantidad} - ${formatearMoneda(redondear(linea.producto.precioConIVA() * linea.cantidad))}`;
+    });
+    detalleLineas.push(`TOTAL: ${formatearMoneda(this.total)}`);
+    return detalleLineas.join("\n");
   }
   confirmarCompra() {
-    // TODO 4J: si vacío, error; PASADA 1 comprobar todas las líneas.
+  if (this.#lineas.length === 0) {
+      throw new ErrorValidacion("carrito", "No se puede confirmar un carrito vacío.");
+    }
+
+    for (const { producto, cantidad } of this.#lineas) {
+      if (!producto.hayStock(cantidad)) {
+        throw new ErrorValidacion(
+          "stock",
+          `No hay stock suficiente de ${producto.nombre} (${producto.sku}).`
+        );
+      }
+    }
+
     // TODO 4K: guardar {unidades,total}; PASADA 2 retirar; vaciar y devolver resumen.
+    const resumenCompra = { unidades: this.unidades, total: this.total };
+
+    for (const { producto, cantidad } of this.#lineas) {
+      producto.retirar(cantidad);
+    }
+
+    this.vaciar();
+    return resumenCompra;
+  
   }
 }
 
